@@ -1,0 +1,23 @@
+{
+  "name": "m1-delta-bowl-cell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser demo of an assembly and sorting cell: FabKit M1 station, delta robot, three gravity lanes, vibratory bowl feeder, tote shuttle",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "test:perturb": "node tests/run.mjs --perturb",
+    "test:smoke": "node tests/smoke.mjs",
+    "components": "node tools/fetch_components.mjs",
+    "station": "node tools/build_station.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "draco3dgltf": "1.5.9",
+    "meshoptimizer": "1.3.0",
+    "playwright-core": "1.65.2"
+  }
+}
