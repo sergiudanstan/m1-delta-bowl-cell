@@ -1,6 +1,6 @@
 {
   "name": "m1-delta-bowl-cell",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Browser demo of an assembly and sorting cell: FabKit M1 station, delta robot, three gravity lanes, vibratory bowl feeder, tote shuttle",
   "license": "MIT",
