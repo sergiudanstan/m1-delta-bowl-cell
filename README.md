@@ -1,17 +1,68 @@
-# M1 + delta cell — FabKit M1, a delta robot, three gravity lanes and a vibratory bowl feeder
+# M1 + Delta Cell | Interactive assembly and sorting simulation
 
-Interactive browser demo of an assembly-and-sorting cell built around the **FabKit M1** pick-and-place station on a
-1.6 × 0.9 m table. A **3-axis delta robot** takes housings of three types from **three FabKit gravity lanes**, snaps a brass
-cap from a **FabKit vibratory bowl feeder** onto each one in a clamped assembly nest and puts the part on the M1 infeed. The
-**M1 runs as FabKit designed it**: turntable nest, smart camera, 90° turn, pneumatic X/Z gantry, chute with a fail-safe gate.
-Under the gate a **3-position tote shuttle** sorts the parts by the type the camera reads. Air view, electrical view, live
-ISO 1219 diagram, P&ID, PLC / remote I/O / delta I/O, the delta program, sequence, order, a timing chart, quiz and nine runs
-with faults.
+[![CI](https://github.com/sergiudanstan/m1-delta-bowl-cell/actions/workflows/ci.yml/badge.svg)](https://github.com/sergiudanstan/m1-delta-bowl-cell/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/sergiudanstan/m1-delta-bowl-cell/actions/workflows/codeql.yml/badge.svg)](https://github.com/sergiudanstan/m1-delta-bowl-cell/actions/workflows/codeql.yml)
+[![Latest release](https://img.shields.io/github/v/release/sergiudanstan/m1-delta-bowl-cell)](https://github.com/sergiudanstan/m1-delta-bowl-cell/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Live:** https://sergiudanstan.github.io/m1-delta-bowl-cell/
+**[Open the live demo](https://sergiudanstan.github.io/m1-delta-bowl-cell/) · [Download a release](https://github.com/sergiudanstan/m1-delta-bowl-cell/releases/latest)**
 
-Locally: open `Open demo.command` (macOS), or run `python3 -m http.server 8799 --bind 127.0.0.1` in this folder and visit
-http://127.0.0.1:8799/. Tests: `npm ci --ignore-scripts && npm test && npm run test:smoke` (see CONTRIBUTING.md).
+A browser-based teaching model of an industrial assembly and sorting cell built around
+the FabKit M1 pick-and-place station. A three-axis delta robot, three gravity
+lanes and a vibratory bowl feeder supply assembled housings. Camera inspection,
+a pneumatic X/Z gantry and a three-position tote shuttle model good-part sorting
+and rejection.
+
+Explore a synchronized 3D replay, pneumatic/electrical overlays, ISO 1219 and
+P&ID diagrams, simulated PLC and robot I/O, sequence and timing charts, a
+short quiz and nine selectable scenarios, including fault recovery.
+
+> **Simulation only.** This is an educational digital-twin-style demonstrator,
+> not a validated machine design, PLC program or safety-rated controller.
+> It does not communicate with or control physical equipment. The kinematics,
+> dynamics, process forces, cycle times, clearances and interlock behavior are
+> model assumptions, not certified real-world results.
+
+## Quick start
+
+No application server, account, API key or build step is required. The demo
+ships with its 3D model and vendored three.js assets.
+
+- **Online:** use the live demo above (WebGL-capable browser).
+- **macOS:** open `Open demo.command` in the extracted or cloned folder. It
+  starts a loopback-only server; keep its Terminal window open while viewing.
+- **Other systems:** from the repository root, with Python 3 installed,
+
+  ```bash
+  python3 -m http.server 8799 --bind 127.0.0.1
+  ```
+
+  Visit <http://127.0.0.1:8799/>. Directly opening `index.html` as a
+  `file://` URL is not supported because ES modules and model assets load over HTTP.
+- After downloading the source, the local demo needs no Internet access for
+  rendering or simulation. Asset regeneration and first-time test dependency
+  installation are separate developer tasks and may require network access.
+
+## Architecture
+
+```text
+js/data.js + js/layout.js       scenario, I/O, valve and geometry definitions
+              |
+              v
+js/sim.js + js/kin.js           deterministic simulated sequence and delta IK/FK
+              |
+              +--> tests/run.mjs + js/clearance.js    offline model checks
+              |
+              v
+js/app.js + js/iso.js           Three.js replay, signal views, diagrams and quiz
+              ^
+              |
+assets/station.glb + ports.json  prebuilt geometry and modeled port locations
+```
+
+The simulator advances at a 1 ms model step and records replay frames every
+10 ms, together with a time-stamped event log. The same simulation module is
+used by the browser and the Node.js checks; the browser is a viewer, not a PLC.
 
 ## The cell
 
@@ -23,9 +74,9 @@ http://127.0.0.1:8799/. Tests: `npm ci --ignore-scripts && npm test && npm run t
 3. **Delta robot -MR1** on a slot-8 frame: three arms, FabKit delta arm links (450 mm), parallel gripper 20 with V-groove
    fingers. Per part: housing from the lane the PLC asks for → assembly nest → the PLC clamps it → cap from the chute, put on
    2 mm proud and snapped down with a force-limited move → unclamp → the assembled part onto the M1 infeed.
-4. **M1 infeed**: the FabKit lane plus an extension at the same 10° slope; it buffers up to 13 parts between the delta and the
-   M1, so neither waits for the other (the Timing tab shows who is the bottleneck).
-5. **FabKit M1 station, unchanged**: the part rolls into the turntable nest, the camera -BF1 checks the bore through the cap's
+4. **M1 infeed**: the FabKit lane plus an extension at the same 10° slope; it models a buffer of up to 13 parts between the delta and the
+   M1 (the Timing tab illustrates the modeled bottleneck).
+5. **FabKit M1 station (modeled sequence)**: the part rolls into the turntable nest, the camera -BF1 checks the bore through the cap's
    hole and the cap and reads the type; good parts are turned 90°; the X/Z gantry puts the part on the chute landing.
 6. **Sorting**: for a good part the PLC moves the tote shuttle (two ISO 15552 Ø32 × 100 in tandem under the plate) to the
    tote of the camera's type, then opens the gate; the gate's spring position is closed, so a rejected part — or any part
@@ -35,15 +86,65 @@ http://127.0.0.1:8799/. Tests: `npm ci --ignore-scripts && npm test && npm run t
    stopped; E-stop and dump valve from the M1.
 
 Valves: the M1's own 5-station terminal plus an 8-station ISO 15407 manifold. Controls: the M1 PLC -KF1, a second compact PLC
--KF2 as remote I/O in the feeder cabinet +UC2, and the delta controller on the PLC network. Simulated cycle about 3.7 s per part.
+-KF2 as remote I/O in the feeder cabinet +UC2, and the delta controller on the PLC network. Nominal simulated cycle about 3.7 s per part under the modeled assumptions.
 
-## Runs
+## Demonstration scenarios
 
-Normal (9-part mix: 3 / 3 / 3) · housing without a bore: camera NG, reject bin · black housing in the steel lane: sorted by the
-camera into the black tote, mismatch logged · aluminium lane runs empty: amber, the dispatcher skips the type · black lane
-escapement jams: timeout, red · bowl runs out of caps: amber, the 6th housing waits clamped · cap slips out of the gripper:
-one retry recovers, two losses send the part on without a cap to the reject bin · refill door during the cycle: delta stops,
-lock releases, refill, lock, RESET · light curtain broken at the totes: hold and RESET.
+| Run | What to observe in the simulation |
+|---|---|
+| Normal | Nine-part mix, three per type |
+| Defect | Missing bore, camera NG and reject bin |
+| Wrong | Type mismatch between lane and camera, sorting by camera type |
+| Empty | Aluminium lane empties; dispatcher skips that type |
+| Escapement jam | Black lane timeout and red indicator |
+| Starve | Bowl runs out; the affected housing waits clamped |
+| Cap drop | First loss recovers; repeated loss produces a reject |
+| Door | Refill request, modeled interlock, stop and reset |
+| Curtain | Modeled hold and resume after reset |
+
+Use playback and the timeline to inspect individual simulated states, then
+compare the run log with the timing, I/O and diagram tabs.
+
+## Tests and development
+
+Requires Node.js 24 (the CI runtime) and npm for the tests. Google Chrome
+is required for the browser smoke test.
+
+```bash
+npm ci --ignore-scripts
+npm test                   # 110 deterministic model checks
+npm run test:perturb       # deliberately broken sorting; expected exit code 1
+npm run test:smoke         # local headless Chrome, all nine replay scenarios
+```
+
+Model checks cover delta IK/FK and joint limits, coarse envelope clearances,
+sorting and cap assembly, sequencing, and modeled interlocks/faults. The
+negative-control run deliberately ignores the camera verdict; its failure
+helps demonstrate that the tests detect a real simulation defect. The browser
+test checks model loading, rendering, all nine runs and same-origin application
+requests.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for regeneration, branch and release
+procedures. Do not fetch or rebuild the FabKit components just to view the
+demo.
+
+## Releases, security and privacy
+
+- The [changelog](CHANGELOG.md) distinguishes released versions from `main`.
+  Published source archives are generated from the tagged tree and carry
+  GitHub-hosted Sigstore build provenance. Verify an archive using:
+
+  ```bash
+  gh attestation verify m1-delta-bowl-cell-v0.1.1.tar.gz --repo sergiudanstan/m1-delta-bowl-cell
+  ```
+
+- Required CI checks include the simulation suite, negative control, browser
+  smoke test, dependency/workflow audits and CodeQL. These are software
+  quality measures, not machinery certification.
+- The demo has no app backend, accounts or application telemetry. The online
+  host receives ordinary content requests. Explicitly opening the credits link
+  navigates to GitHub; local rendering and tests otherwise use local files.
+- Report security issues privately using the process in [SECURITY.md](SECURITY.md).
 
 ## Files
 
@@ -98,5 +199,6 @@ feed lanes and its tote scaled for the three shuttle totes.
 FabKit M1 machine model, catalogue parts and asset kits: © FabKit, https://fabkit.dev, CC BY 4.0, modified and assembled as
 described (see THIRD_PARTY_NOTICES.md). The delta's base, motors, upper arms and platform are drawn by this page; its links are
 FabKit's. Three.js (MIT). Code: MIT.
-This is a teaching model, not a validated machine design: forces, cycle time, the snap-fit, the delta's dynamics, clearances
-(coarse envelopes) and the safety concept need checking on real equipment.
+This teaching model is not validated for commissioning or real-world safety assessment. Modeled geometry,
+forces, cycle time, snap-fit behavior, dynamics and interlocks are illustrative; real machinery requires
+independent engineering, verification and validation.

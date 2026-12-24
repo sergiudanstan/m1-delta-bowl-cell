@@ -1,6 +1,6 @@
 # Security Policy
 
-This is a static, browser-only teaching demo: `index.html`, ES modules in `js/`, one display model and a port list in `assets/` and an unmodified copy of three.js in `vendor/`. There is no backend, no account and no data sent anywhere; the page loads only files from its own origin. Developer tools in `tools/` run on the maintainer's machine and are not part of the published page.
+This is a static, browser-only teaching demo: `index.html`, ES modules in `js/`, one display model and a port list in `assets/` and an unmodified copy of three.js in `vendor/`. There is no application backend, account, telemetry or remote API; the page loads its assets from its own origin. The online hosting service receives ordinary HTTP requests. Opening a credits link is an explicit external navigation; the local demo requires no remote application requests. Developer tools in `tools/` run on the maintainer's machine and are not part of the published page.
 
 ## Supported versions
 
@@ -36,5 +36,5 @@ Out of scope: vulnerabilities in three.js (report upstream), the accuracy of the
 CI runs the station checks (and a perturbed run that must fail), a headless page smoke test on every push, `npm audit` on the tooling, `pip-audit` on the hash-pinned CI toolchain, CodeQL, and `zizmor` on the workflows. Actions are pinned to full commit SHAs and kept current by Dependabot. Releases attach a source archive with Sigstore build provenance:
 
 ```
-gh attestation verify m1-delta-bowl-cell-v0.1.0.tar.gz --repo sergiudanstan/m1-delta-bowl-cell
+gh attestation verify m1-delta-bowl-cell-v0.1.1.tar.gz --repo sergiudanstan/m1-delta-bowl-cell
 ```
